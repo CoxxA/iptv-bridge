@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: GitHub Discussions（提问、组网交流与省市适配讨论）
+    url: https://github.com/CoxxA/iptv-bridge/discussions
+    about: 使用疑问、单线复用接线讨论或功能建议请优先发到 Discussions
+  - name: 官方文档站
+    url: https://coxxa.github.io/iptv-bridge/
+    about: 查看完整部署指南、API 文档与省市实测矩阵

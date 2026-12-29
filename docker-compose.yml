@@ -1,0 +1,24 @@
+services:
+  iptv-bridge:
+    image: ghcr.io/coxxa/iptv-bridge:latest
+    container_name: iptv-bridge
+    restart: unless-stopped
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - ./config:/config
+    command: ["run", "-c", "/config/config.yaml", "--listen", "0.0.0.0:5141"]
+
+  # Optional: pair seamlessly with rtp2httpd to convert IPTV multicast/RTSP into HTTP streams
+  rtp2httpd:
+    image: ghcr.io/stackia/rtp2httpd:latest
+    container_name: rtp2httpd
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      - iptv-bridge
+    command: ["--listen", "0.0.0.0:5140", "--upstream-interface", "iptv0"]

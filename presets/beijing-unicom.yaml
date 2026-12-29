@@ -1,0 +1,29 @@
+# Preset: Beijing Unicom IPTV (IPoE / VLAN 3964 or Untagged iTV port)
+
+api:
+  listen: "127.0.0.1:5141"
+  lan_only: true
+
+ui:
+  enabled: true
+
+interface:
+  physical: "eth0"
+  virtual: "iptv0"
+  stb_mac: "aa:bb:cc:dd:ee:01"
+  host_mac: "auto"
+  vlan_id: 3964               # Set to 0 if connected to untagged ONT iTV port
+
+auth:
+  mode: "ipoe"
+  ipoe:
+    option60_encoder: "raw"
+    option60_value: "hex:00000100000000"
+    param_req_list: "0103060c0f1c79f9"
+
+routing:
+  table_id: 100
+  mtu: 1400
+  multicast_routes:
+    - "239.0.0.0/8"
+  accept_dhcp_routes: true

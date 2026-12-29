@@ -1,0 +1,32 @@
+# Preset: Shanghai Telecom IPTV (IPoE / DHCPv4 Option 60 + Option 121/249 Routes)
+# Tip: Run `sudo iptv-bridge extract -i eth0 --write config.yaml` to capture exact raw Option 60 bytes.
+
+api:
+  listen: "127.0.0.1:5141"
+  lan_only: true
+
+ui:
+  enabled: true
+
+interface:
+  physical: "eth0"
+  virtual: "iptv0"
+  stb_mac: "aa:bb:cc:dd:ee:01"
+  host_mac: "auto"
+  vlan_id: 85                 # Common Shanghai Telecom IPTV VLAN (0 if ONT untags iTV port)
+
+auth:
+  mode: "ipoe"
+  ipoe:
+    option60_encoder: "raw"
+    option60_value: "hex:00000100000000"  # Replaced automatically by `iptv-bridge extract`
+    hostname: "STB-IPTV"
+    param_req_list: "0103060c0f1c2a79f9"  # Includes Option 121 (0x79) & MS Option 249 (0xf9)
+
+routing:
+  table_id: 100
+  mtu: 1400
+  multicast_routes:
+    - "239.0.0.0/8"
+  unicast_routes: []
+  accept_dhcp_routes: true

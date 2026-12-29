@@ -1,0 +1,61 @@
+name: Bug Report / 问题反馈
+description: 反馈拨号失败、路由异常、嗅探错误或 Web 控制台 Bug
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请务必执行 `iptv-bridge doctor --redact` 生成**脱敏诊断报告**，切勿直接粘贴包含明文密码、真实账号或完整 MAC 的配置或 `.pcap` 文件！
+  - type: dropdown
+    id: os
+    attributes:
+      label: 运行平台
+      options:
+        - Linux (Debian / Ubuntu / Armbian / PVE)
+        - Docker (飞牛 fnOS / 群晖 / Unraid / 极空间等 NAS)
+        - OpenWrt / 软路由
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Windows (仅 extract 嗅探)
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 接入认证模式
+      options:
+        - pppoe
+        - ipoe (DHCP Option 60)
+        - static / bridge
+        - extract (机顶盒克隆嗅探)
+    validations:
+      required: true
+  - type: input
+    id: isp
+    attributes:
+      label: 所在省市与运营商
+      placeholder: 例如：广东电信 / 上海电信 / 北京联通 / 江苏移动
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: iptv-bridge 版本
+      placeholder: 运行 iptv-bridge version 的输出，例如 v1.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述与复现步骤
+      placeholder: 清晰描述预期行为、实际现象以及你的网络拓扑（单线复用 / 光猫直连 / VLAN 等）
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: 脱敏体检报告（iptv-bridge doctor --redact）与相关日志
+      render: text
+    validations:
+      required: false

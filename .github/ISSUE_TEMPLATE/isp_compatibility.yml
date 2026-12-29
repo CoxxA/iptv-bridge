@@ -1,0 +1,54 @@
+name: ISP Compatibility Report / 省市实测上墙
+description: 汇报你在本地运营商实测跑通的配置参数，加入《全国省市支持矩阵》并署名
+title: "[ISP]: "
+labels: ["isp-compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢分享你的实测经验！请**务必隐藏真实账号、密码与真实 MAC**，仅填写通用技术特征，帮助全国同省市用户少走弯路。
+  - type: input
+    id: region
+    attributes:
+      label: 省份 / 城市 / 运营商
+      placeholder: 例如：四川 成都 电信
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 接入方式
+      options:
+        - PPPoE (PAP)
+        - PPPoE (CHAP)
+        - IPoE (DHCP Option 60 静态复放)
+        - IPoE (DHCP 动态加密 Option 60)
+        - 纯 DHCP 免认证
+        - Static / Bridge（光猫已代拨）
+    validations:
+      required: true
+  - type: input
+    id: vlan
+    attributes:
+      label: VLAN ID（无 VLAN 请填 0）
+      placeholder: 例如：43 或 0
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 实测平台
+      options:
+        - macOS (Mac mini / MacBook)
+        - Docker / NAS (飞牛 / 群晖 / Unraid)
+        - Linux 物理机 / 虚拟机
+        - OpenWrt
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 补充细节（FCC / 回放网段、是否使用 rtp2httpd、注意事项等）
+      placeholder: 例如：需配置 unicast_routes 183.59.0.0/16，配合 rtp2httpd 华为 FCC 秒换台正常
+    validations:
+      required: false

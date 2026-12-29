@@ -1,0 +1,36 @@
+# Preset: Generic 802.1Q VLAN Trunk + PPPoE (Single-Cable HomeLab Setup)
+
+api:
+  listen: "127.0.0.1:5141"
+  secret: ""
+  lan_only: true
+
+ui:
+  enabled: true
+
+interface:
+  physical: "eth0"
+  virtual: "iptv0"
+  stb_mac: "aa:bb:cc:dd:ee:01"
+  host_mac: "auto"
+  vlan_id: 45
+
+auth:
+  mode: "pppoe"
+  pppoe:
+    username: "your_account"
+    password: "your_password"
+    lcp_echo_interval: 20s
+    lcp_echo_max_missed: 3
+
+routing:
+  table_id: 100
+  mtu: 1400
+  multicast_routes:
+    - "239.0.0.0/8"
+  unicast_routes: []
+  accept_dhcp_routes: true
+
+hooks:
+  on_up: []
+  on_down: []

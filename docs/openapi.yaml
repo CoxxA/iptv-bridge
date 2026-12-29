@@ -1,0 +1,229 @@
+openapi: 3.0.3
+info:
+  title: iptv-bridge External Controller API
+  version: 1.0.0
+  description: >
+    Decoupled REST + Server-Sent Events (SSE) Control Plane API for iptv-bridge.
+    Enables hot-swappable Web UIs (via ui.external_dir), headless router deployments
+    (-tags no_webui), Home Assistant integrations, and external CLI clients.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://127.0.0.1:5141
+    description: Local default External Controller
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Optional secret configured via `api.secret` in config.yaml.
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+    VersionInfo:
+      type: object
+      properties:
+        version: { type: string }
+        commit: { type: string }
+        date: { type: string }
+        go_version: { type: string }
+        os: { type: string }
+        arch: { type: string }
+        webui_embedded: { type: boolean }
+    StatusSnapshot:
+      type: object
+      properties:
+        configured: { type: boolean }
+        running: { type: boolean }
+        platform: { type: string }
+        physical_if: { type: string }
+        virtual_if: { type: string }
+        vlan_id: { type: integer }
+        dialer:
+          type: object
+          properties:
+            mode: { type: string }
+            state: { type: string }
+            ip: { type: string }
+            gateway: { type: string }
+            peer_mac: { type: string }
+            session_id: { type: integer }
+        active_channels:
+          type: array
+          items: { type: string }
+        applied_routes:
+          type: array
+          items: { type: string }
+        rx_bytes: { type: integer }
+        tx_bytes: { type: integer }
+        rx_bps: { type: integer }
+        tx_bps: { type: integer }
+        extract_running: { type: boolean }
+    ExtractResult:
+      type: object
+      properties:
+        mode: { type: string, enum: [pppoe, ipoe] }
+        vlan_id: { type: integer }
+        stb_mac: { type: string }
+        host_mac: { type: string }
+        username: { type: string }
+        password: { type: string }
+        option60_raw: { type: string }
+        option60_ascii: { type: string }
+        hostname: { type: string }
+        client_id: { type: string }
+        param_req_list: { type: string }
+        dhcp_routes:
+          type: array
+          items: { type: string }
+
+security:
+  - BearerAuth: []
+
+paths:
+  /api/v1/version:
+    get:
+      summary: Get binary version and runtime metadata
+      responses:
+        "200":
+          description: Version info
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VersionInfo" }
+
+  /api/v1/status:
+    get:
+      summary: Get real-time gateway, dialer, IGMP channels, routes, and traffic snapshot
+      responses:
+        "200":
+          description: Current status snapshot
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusSnapshot" }
+
+  /api/v1/events:
+    get:
+      summary: Subscribe to Server-Sent Events (status, log, extract)
+      parameters:
+        - name: token
+          in: query
+          required: false
+          schema: { type: string }
+          description: Optional Bearer token for browser EventSource connections
+      responses:
+        "200":
+          description: text/event-stream SSE feed
+
+  /api/v1/logs:
+    get:
+      summary: Fetch recent in-memory structured log entries
+      responses:
+        "200":
+          description: Log entries list
+
+  /api/v1/interfaces:
+    get:
+      summary: List available host Ethernet interfaces
+      responses:
+        "200":
+          description: Host interface list
+
+  /api/v1/config:
+    get:
+      summary: Read active configuration (secrets masked as ***)
+      parameters:
+        - name: redact
+          in: query
+          schema: { type: string, enum: ["0", "1"] }
+      responses:
+        "200":
+          description: Sanitized configuration JSON
+    put:
+      summary: Validate, atomically persist (0600), and hot-reload configuration
+      parameters:
+        - name: start
+          in: query
+          schema: { type: string, enum: ["0", "1"] }
+          description: Set to 0 to save without immediately starting the bridge
+      responses:
+        "200":
+          description: Config updated and reloaded
+        "422":
+          description: Validation error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /api/v1/reconnect:
+    post:
+      summary: Trigger immediate dialer redial or DHCP lease renew
+      responses:
+        "200":
+          description: Reconnect triggered
+
+  /api/v1/extract/start:
+    post:
+      summary: Start single-NIC live STB cloning session
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                interface: { type: string }
+                timeout_seconds: { type: integer, default: 90 }
+      responses:
+        "200":
+          description: Cloner started
+
+  /api/v1/extract/stop:
+    post:
+      summary: Stop active live STB cloning session
+      responses:
+        "200":
+          description: Cloner stopped
+
+  /api/v1/extract/pcap:
+    post:
+      summary: Extract STB credentials & routes offline from .pcap or .pcapng upload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: Extracted STB profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  result: { $ref: "#/components/schemas/ExtractResult" }
+
+  /api/v1/doctor:
+    get:
+      summary: Run host diagnostics (with optional privacy redaction)
+      parameters:
+        - name: redact
+          in: query
+          schema: { type: string, enum: ["0", "1"] }
+      responses:
+        "200":
+          description: Diagnostic check items

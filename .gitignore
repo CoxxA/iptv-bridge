@@ -1,0 +1,27 @@
+# Binaries & build outputs
+/dist/
+/bin/
+iptv-bridge
+iptv-bridge.exe
+*.test
+*.out
+coverage.txt
+
+# Local secrets & runtime configs
+config.yaml
+config.local.yaml
+*.local.yaml
+*.pcap
+*.pcapng
+*.log
+
+# Frontend / Docs build artifacts
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+node_modules/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

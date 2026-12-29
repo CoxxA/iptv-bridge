@@ -1,0 +1,34 @@
+# Preset: Guangdong Telecom IPTV (PPPoE, Untagged or VLAN depending on ONT bridge)
+# Replace placeholder values or generate automatically via:
+#   sudo iptv-bridge extract -i eth0 --write config.yaml
+
+api:
+  listen: "127.0.0.1:5141"
+  lan_only: true
+  cors_allow_origin: "*"
+
+ui:
+  enabled: true
+
+interface:
+  physical: "eth0"            # macOS: en0 / en1
+  virtual: "iptv0"            # macOS: feth0
+  stb_mac: "aa:bb:cc:dd:ee:01"
+  host_mac: "auto"
+  vlan_id: 0                  # Set to ONT IPTV VLAN (e.g., 45) if using single-cable trunk
+
+auth:
+  mode: "pppoe"
+  pppoe:
+    username: "your_account@iptv.gd"
+    password: "your_password"
+    lcp_echo_interval: 20s
+    lcp_echo_max_missed: 3
+
+routing:
+  table_id: 100
+  mtu: 1400
+  multicast_routes:
+    - "239.0.0.0/8"
+  unicast_routes: []
+  accept_dhcp_routes: true

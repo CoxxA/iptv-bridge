@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>iptv-bridge · Universal IPTV Gateway</title>
+<style>
+  :root {
+    --bg: #0b101b;
+    --surface: #121a2a;
+    --surface-2: #182338;
+    --border: #25344f;
+    --text: #e6edf8;
+    --muted: #8ea1be;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --accent-soft: rgba(59,130,246,.14);
+    --green: #10b981;
+    --green-soft: rgba(16,185,129,.14);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245,158,11,.14);
+    --red: #ef4444;
+    --red-soft: rgba(239,68,68,.14);
+    --radius: 12px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", sans-serif;
+  }
+  [data-theme="light"] {
+    --bg: #f4f7fb;
+    --surface: #ffffff;
+    --surface-2: #f8fafd;
+    --border: #dbe3ef;
+    --text: #0f172a;
+    --muted: #5a6b84;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: rgba(37,99,235,.10);
+    --green-soft: rgba(16,185,129,.12);
+    --amber-soft: rgba(245,158,11,.14);
+    --red-soft: rgba(239,68,68,.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  .container { max-width: 1120px; margin: 0 auto; padding: 20px 18px 48px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    flex-wrap: wrap; margin-bottom: 20px;
+    padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .brand .sub { font-size: 12px; color: var(--muted); }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--surface);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.up { color: var(--green); border-color: rgba(16,185,129,.4); background: var(--green-soft); }
+  .pill.up .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .pill.warn { color: var(--amber); border-color: rgba(245,158,11,.4); background: var(--amber-soft); }
+  .pill.warn .dot { background: var(--amber); }
+  .pill.down { color: var(--red); border-color: rgba(239,68,68,.4); background: var(--red-soft); }
+  .pill.down .dot { background: var(--red); }
+
+  button, .btn {
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 7px 14px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    transition: all .15s ease;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-hover); }
+  button.danger { background: var(--red-soft); border-color: rgba(239,68,68,.45); color: var(--red); }
+  button.success { background: var(--green); border-color: var(--green); color: #fff; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+
+  nav.tabs {
+    display: flex; gap: 6px; margin-bottom: 18px;
+    background: var(--surface); padding: 5px; border-radius: 10px;
+    border: 1px solid var(--border); overflow-x: auto;
+  }
+  nav.tabs button {
+    border: none; background: transparent; color: var(--muted);
+    padding: 8px 16px; border-radius: 7px; white-space: nowrap;
+  }
+  nav.tabs button.active { background: var(--accent-soft); color: var(--accent); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .grid { display: grid; gap: 14px; }
+  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px;
+  }
+  .card h2 {
+    font-size: 14px; font-weight: 600; color: var(--muted);
+    margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .stat-val { font-size: 24px; font-weight: 700; font-family: var(--mono); letter-spacing: -0.02em; }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+
+  .banner {
+    background: var(--accent-soft); border: 1px solid rgba(59,130,246,.35);
+    border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .banner strong { display: block; font-size: 14px; }
+  .banner span { font-size: 13px; color: var(--muted); }
+
+  .chip-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font-family: var(--mono); font-size: 12px;
+    padding: 4px 10px; border-radius: 6px;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .chip.live { border-color: rgba(16,185,129,.45); color: var(--green); background: var(--green-soft); }
+
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  input, select, textarea {
+    width: 100%; padding: 8px 11px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    font-family: var(--mono); font-size: 13px;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  .field { margin-bottom: 12px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+
+  .dropzone {
+    border: 2px dashed var(--border); border-radius: var(--radius);
+    padding: 26px 16px; text-align: center; cursor: pointer;
+    transition: all .15s; background: var(--surface-2);
+  }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+  .dropzone p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+  pre.code {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px; font-family: var(--mono);
+    font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-all;
+  }
+  .log-box {
+    background: #070b14; color: #d5e2f5; border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px; height: 340px; overflow-y: auto;
+    font-family: var(--mono); font-size: 12px; line-height: 1.55;
+  }
+  .log-line { margin-bottom: 3px; }
+  .log-time { color: #64748b; }
+  .log-info { color: #38bdf8; }
+  .log-warn { color: #fbbf24; }
+  .log-error { color: #f87171; }
+
+  .doc-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  .doc-item:last-child { border-bottom: none; }
+  .badge {
+    font-family: var(--mono); font-size: 11px; font-weight: 700; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 5px; min-width: 48px; text-align: center;
+  }
+  .badge.pass { background: var(--green-soft); color: var(--green); }
+  .badge.warn { background: var(--amber-soft); color: var(--amber); }
+  .badge.fail { background: var(--red-soft); color: var(--red); }
+  .badge.info { background: var(--accent-soft); color: var(--accent); }
+
+  canvas#spark { width: 100%; height: 84px; display: block; margin-top: 8px; }
+  .toast {
+    position: fixed; right: 20px; bottom: 20px; z-index: 99;
+    background: var(--surface); border: 1px solid var(--accent);
+    padding: 10px 16px; border-radius: 10px; font-size: 13px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35); display: none;
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; width: 100%; max-width: 420px; }
+  .modal h3 { font-size: 16px; margin-bottom: 8px; }
+  .modal p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <rect width="48" height="48" rx="12" fill="url(#g1)"/>
+        <path d="M11 31c0-7.2 5.8-13 13-13s13 5.8 13 13" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M17 31a7 7 0 0 1 14 0" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="24" cy="31" r="3" fill="#fff"/>
+        <path d="M24 12v3M14 16l2 2M34 16l-2 2" stroke="#bfdbfe" stroke-width="2.5" stroke-linecap="round"/>
+        <defs><linearGradient id="g1" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs>
+      </svg>
+      <div>
+        <h1>iptv-bridge</h1>
+        <div class="sub" id="versionTag">Universal L2/L3 IPTV Access Gateway</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="statusPill" class="pill"><span class="dot"></span><span id="statusText">Connecting...</span></span>
+      <button onclick="reconnect()" data-i18n="reconnect">重新拨号</button>
+      <button onclick="openAuthModal()" data-i18n="apiBtn">API 密钥</button>
+      <button onclick="toggleLang()" id="langBtn">EN</button>
+      <button onclick="toggleTheme()" id="themeBtn">☀</button>
+    </div>
+  </header>
+
+  <div id="wizardBanner" class="banner" style="display:none;">
+    <div>
+      <strong data-i18n="wizardTitle">欢迎使用 iptv-bridge — 尚未检测到机顶盒身份配置</strong>
+      <span data-i18n="wizardSub">仅需 1 个网口直连机顶盒或导入抓包 (.pcap)，即可零知识一键克隆电信 / 联通 / 移动机顶盒。</span>
+    </div>
+    <button class="primary" onclick="switchTab('clone')" data-i18n="wizardBtn">前往机顶盒克隆向导 →</button>
+  </div>
+
+  <nav class="tabs">
+    <button class="active" data-tab="overview" onclick="switchTab('overview')" data-i18n="tabOverview">运行概览</button>
+    <button data-tab="clone" onclick="switchTab('clone')" data-i18n="tabClone">机顶盒一键克隆</button>
+    <button data-tab="config" onclick="switchTab('config')" data-i18n="tabConfig">配置管理</button>
+    <button data-tab="logs" onclick="switchTab('logs')" data-i18n="tabLogs">日志与体检</button>
+  </nav>
+
+  <!-- TAB 1: OVERVIEW -->
+  <section id="tab-overview" class="panel active">
+    <div class="grid grid-4" style="margin-bottom:14px;">
+      <div class="card">
+        <h2 data-i18n="cardDialer">专网拨号状态</h2>
+        <div class="stat-val" id="ovState">--</div>
+        <div class="stat-sub" id="ovMode">mode: --</div>
+      </div>
+      <div class="card">
+        <h2 data-i18n="cardIP">专网 IP 与虚拟网卡</h2>
+        <div class="stat-val" id="ovIP">--</div>
+        <div class="stat-sub" id="ovIfaces">--</div>
+      </div>
+      <div class="card">
+        <h2 data-i18n="cardRx">组播下行速率 (RX)</h2>
+        <div class="stat-val" id="ovRx">0 bps</div>
+        <div class="stat-sub" id="ovRxTotal">0 MB</div>
+      </div>
+      <div class="card">
+        <h2 data-i18n="cardTx">上行速率 (TX)</h2>
+        <div class="stat-val" id="ovTx">0 bps</div>
+        <div class="stat-sub" id="ovTxTotal">0 MB</div>
+      </div>
+    </div>
+
+    <div class="grid grid-2" style="margin-bottom:14px;">
+      <div class="card">
+        <h2><span data-i18n="cardChannels">实时活跃组播频道 (IGMPv2)</span><span id="chanCount" class="chip">0</span></h2>
+        <div id="channelList" class="chip-list"><span class="stat-sub" data-i18n="noChannels">当前暂无活跃组播播放</span></div>
+        <canvas id="spark" width="460" height="84"></canvas>
+      </div>
+      <div class="card">
+        <h2 data-i18n="cardRoutes">专网隔离路由 & rtp2httpd 联动</h2>
+        <div id="routeList" class="chip-list" style="margin-bottom:12px;"><span class="stat-sub">--</span></div>
+        <label data-i18n="rtpHint">推荐配合 rtp2httpd / udpxy 使用（零冲突 L2/L3 虚拟网口）：</label>
+        <pre class="code" id="rtpCmd">rtp2httpd --upstream-interface iptv0</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: CLONER -->
+  <section id="tab-clone" class="panel">
+    <div class="grid grid-2" style="margin-bottom:14px;">
+      <div class="card">
+        <h2 data-i18n="liveCloneTitle">方式一：单网口实时克隆（推荐）</h2>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:12px;" data-i18n="liveCloneDesc">
+          只需 1 个网口！用网线直接连接本机与机顶盒（或接入同一台普通交换机并暂时拔掉光猫 ITV 口），点击开始后重启机顶盒，5 秒内自动克隆 PPPoE / IPoE Option 60 / MAC / VLAN。
+        </p>
+        <div class="row">
+          <div class="field">
+            <label data-i18n="selectNic">监听网卡</label>
+            <select id="extIface"></select>
+          </div>
+          <div class="field">
+            <label data-i18n="timeoutSec">超时时间 (秒)</label>
+            <input id="extTimeout" type="number" value="90" min="15" max="600" />
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button class="primary" id="btnStartExt" onclick="startExtract()" data-i18n="startExtract">开始监听机顶盒</button>
+          <button class="danger" id="btnStopExt" onclick="stopExtract()" disabled data-i18n="stopExtract">停止监听</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="pcapCloneTitle">方式二：离线导入抓包 (.pcap / .pcapng)</h2>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:12px;" data-i18n="pcapCloneDesc">
+          无双网口、使用 Windows 或由路由器 tcpdump / Wireshark 抓包的用户，直接拖入抓包文件即可纯 Go 离线解析认证信息与 Option 121/249 静态路由。
+        </p>
+        <div id="dropzone" class="dropzone" onclick="document.getElementById('pcapFile').click()">
+          <strong data-i18n="dropHint">点击选择或拖拽 .pcap / .pcapng 文件到此</strong>
+          <p>Supports PPPoE PAP, DHCPv4 IPoE Option 60/12/55/61/125 &amp; 802.1Q VLAN</p>
+          <input id="pcapFile" type="file" accept=".pcap,.pcapng,.cap" style="display:none" onchange="uploadPCAP(this.files[0])" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="extractResultCard" style="display:none;">
+      <h2>
+        <span data-i18n="cloneSuccess">克隆结果预览</span>
+        <button class="success" onclick="applyExtractResult()" data-i18n="applyClone">一键写入配置并启动网关</button>
+      </h2>
+      <pre class="code" id="extractResultPre"></pre>
+    </div>
+  </section>
+
+  <!-- TAB 3: CONFIG -->
+  <section id="tab-config" class="panel">
+    <div class="card">
+      <h2>
+        <span data-i18n="cfgTitle">网关与协议配置 (YAML 原子落盘热重载)</span>
+        <div style="display:flex;gap:8px;">
+          <button onclick="loadConfig()" data-i18n="reloadBtn">重新加载</button>
+          <button class="primary" onclick="saveConfig()" data-i18n="saveBtn">保存并应用</button>
+        </div>
+      </h2>
+      <div class="row">
+        <div class="field"><label>Physical NIC</label><input id="cfgPhys" placeholder="eth0 / en0" /></div>
+        <div class="field"><label>Virtual NIC</label><input id="cfgVirt" placeholder="iptv0 / feth0" /></div>
+        <div class="field"><label>STB MAC</label><input id="cfgStbMac" placeholder="aa:bb:cc:dd:ee:01" /></div>
+        <div class="field"><label>Host MAC (or auto)</label><input id="cfgHostMac" placeholder="auto" /></div>
+        <div class="field"><label>802.1Q VLAN ID (0=Untagged)</label><input id="cfgVlan" type="number" min="0" max="4094" /></div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>Auth Mode</label>
+          <select id="cfgMode" onchange="toggleAuthFields()">
+            <option value="pppoe">PPPoE (PAP / CHAP)</option>
+            <option value="ipoe">IPoE (DHCPv4 Option 60/12/55/61/121)</option>
+            <option value="static">Static / Transparent Bridge</option>
+          </select>
+        </div>
+        <div class="field"><label>MTU</label><input id="cfgMtu" type="number" min="576" max="1492" /></div>
+        <div class="field"><label>Linux Policy Table ID</label><input id="cfgTable" type="number" /></div>
+      </div>
+
+      <div id="auth-pppoe" class="row">
+        <div class="field"><label>PPPoE Username</label><input id="cfgUser" /></div>
+        <div class="field"><label>PPPoE Password (leave *** unchanged)</label><input id="cfgPass" type="password" /></div>
+        <div class="field"><label>PPPoE Service-Name (optional)</label><input id="cfgSvc" /></div>
+      </div>
+
+      <div id="auth-ipoe" style="display:none;">
+        <div class="row">
+          <div class="field">
+            <label>Option 60 Encoder</label>
+            <select id="cfgOpt60Enc">
+              <option value="raw">raw (Zero-Knowledge Replay)</option>
+              <option value="exec">exec (External Regional Plugin)</option>
+            </select>
+          </div>
+          <div class="field"><label>Option 60 Value (ASCII or hex:...)</label><input id="cfgOpt60Val" /></div>
+          <div class="field"><label>DHCP Hostname (Opt 12)</label><input id="cfgHostname" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Client-ID (Opt 61, hex:...)</label><input id="cfgClientID" /></div>
+          <div class="field"><label>Param-Req-List (Opt 55 hex)</label><input id="cfgParamReq" /></div>
+          <div class="field"><label>Option 60 Exec Path (when encoder=exec)</label><input id="cfgOpt60Exec" /></div>
+        </div>
+      </div>
+
+      <div id="auth-static" class="row" style="display:none;">
+        <div class="field"><label>Static CIDR</label><input id="cfgStaticCidr" placeholder="10.0.0.2/24" /></div>
+        <div class="field"><label>Static Gateway</label><input id="cfgStaticGw" placeholder="10.0.0.1" /></div>
+      </div>
+
+      <div class="row">
+        <div class="field"><label>Multicast Routes (comma-separated CIDR)</label><input id="cfgMcastRoutes" /></div>
+        <div class="field"><label>Unicast Routes (comma-separated CIDR)</label><input id="cfgUcastRoutes" /></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>on_up Hooks (one command per line)</label><textarea id="cfgOnUp" rows="2"></textarea></div>
+        <div class="field"><label>on_down Hooks (one command per line)</label><textarea id="cfgOnDown" rows="2"></textarea></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>API Listen</label><input id="cfgListen" /></div>
+        <div class="field"><label>API Secret (optional Bearer token)</label><input id="cfgSecret" type="password" /></div>
+        <div class="field"><label>External Web UI Dir (hot-swap)</label><input id="cfgExtDir" placeholder="/path/to/custom-ui" /></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: LOGS & DOCTOR -->
+  <section id="tab-logs" class="panel">
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>
+          <span data-i18n="liveLogs">实时运行日志 (SSE)</span>
+          <button onclick="document.getElementById('logBox').innerHTML=''" data-i18n="clearBtn">清空</button>
+        </h2>
+        <div id="logBox" class="log-box"></div>
+      </div>
+      <div class="card">
+        <h2>
+          <span data-i18n="doctorTitle">系统体检与一键脱敏诊断</span>
+          <div style="display:flex;gap:8px;">
+            <button onclick="runDoctor(true)" data-i18n="runDoctorBtn">运行体检</button>
+            <button class="primary" onclick="copyDoctor()" data-i18n="copyDoctorBtn">复制脱敏报告</button>
+          </div>
+        </h2>
+        <div id="doctorList"><span class="stat-sub" data-i18n="doctorHint">点击「运行体检」检查网卡、权限、内核接口及配置状态</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div id="authModal" class="modal-bg">
+  <div class="modal">
+    <h3 data-i18n="authModalTitle">连接 External Controller API</h3>
+    <p data-i18n="authModalDesc">支持前后端完全解耦：可自定义后端地址或输入 config.yaml 中的 api.secret。</p>
+    <div class="field"><label>API Base URL (empty = current origin)</label><input id="apiBaseInput" placeholder="" /></div>
+    <div class="field"><label>Bearer Secret</label><input id="apiSecretInput" type="password" placeholder="optional" /></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+      <button onclick="closeAuthModal()">Cancel</button>
+      <button class="primary" onclick="saveAuth()">Save &amp; Connect</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  zh: {
+    reconnect: '重新拨号', apiBtn: 'API 密钥',
+    wizardTitle: '欢迎使用 iptv-bridge — 尚未检测到机顶盒身份配置',
+    wizardSub: '仅需 1 个网口直连机顶盒或导入抓包 (.pcap)，即可零知识一键克隆电信 / 联通 / 移动机顶盒。',
+    wizardBtn: '前往机顶盒克隆向导 →',
+    tabOverview: '运行概览', tabClone: '机顶盒一键克隆', tabConfig: '配置管理', tabLogs: '日志与体检',
+    cardDialer: '专网拨号状态', cardIP: '专网 IP 与虚拟网卡', cardRx: '组播下行速率 (RX)', cardTx: '上行速率 (TX)',
+    cardChannels: '实时活跃组播频道 (IGMPv2)', noChannels: '当前暂无活跃组播播放',
+    cardRoutes: '专网隔离路由 & rtp2httpd 联动', rtpHint: '推荐配合 rtp2httpd / udpxy 使用（零冲突 L2/L3 虚拟网口）：',
+    liveCloneTitle: '方式一：单网口实时克隆（推荐）',
+    liveCloneDesc: '只需 1 个网口！用网线直接连接本机与机顶盒（或接入同一台普通交换机并暂时拔掉光猫 ITV 口），点击开始后重启机顶盒，5 秒内自动克隆 PPPoE / IPoE Option 60 / MAC / VLAN。',
+    selectNic: '监听网卡', timeoutSec: '超时时间 (秒)', startExtract: '开始监听机顶盒', stopExtract: '停止监听',
+    pcapCloneTitle: '方式二：离线导入抓包 (.pcap / .pcapng)',
+    pcapCloneDesc: '无双网口、使用 Windows 或由路由器 tcpdump / Wireshark 抓包的用户，直接拖入抓包文件即可纯 Go 离线解析认证信息与 Option 121/249 静态路由。',
+    dropHint: '点击选择或拖拽 .pcap / .pcapng 文件到此',
+    cloneSuccess: '克隆结果预览', applyClone: '一键写入配置并启动网关',
+    cfgTitle: '网关与协议配置 (YAML 原子落盘热重载)', reloadBtn: '重新加载', saveBtn: '保存并应用',
+    liveLogs: '实时运行日志 (SSE)', clearBtn: '清空',
+    doctorTitle: '系统体检与一键脱敏诊断', runDoctorBtn: '运行体检', copyDoctorBtn: '复制脱敏报告',
+    doctorHint: '点击「运行体检」检查网卡、权限、内核接口及配置状态',
+    authModalTitle: '连接 External Controller API',
+    authModalDesc: '支持前后端完全解耦：可自定义后端地址或输入 config.yaml 中的 api.secret。'
+  },
+  en: {
+    reconnect: 'Reconnect', apiBtn: 'API Auth',
+    wizardTitle: 'Welcome to iptv-bridge — Setup Required',
+    wizardSub: 'Clone your ISP Set-Top Box with a single Ethernet port or import an offline .pcap/.pcapng capture.',
+    wizardBtn: 'Open STB Cloner Wizard →',
+    tabOverview: 'Overview', tabClone: 'STB Cloner', tabConfig: 'Configuration', tabLogs: 'Logs & Doctor',
+    cardDialer: 'Dialer State', cardIP: 'IPTV IP & Virtual NIC', cardRx: 'Multicast RX Rate', cardTx: 'Uplink TX Rate',
+    cardChannels: 'Active Multicast Channels (IGMPv2)', noChannels: 'No active multicast playback',
+    cardRoutes: 'Isolated Routes & rtp2httpd Pairing', rtpHint: 'Pair seamlessly with rtp2httpd / udpxy on the isolated virtual NIC:',
+    liveCloneTitle: 'Option A: Single-NIC Live Cloner (Recommended)',
+    liveCloneDesc: 'Only 1 Ethernet port needed! Connect your STB directly to this host (or on the same switch with ONT disconnected), click Start, and reboot the STB.',
+    selectNic: 'Capture Interface', timeoutSec: 'Timeout (sec)', startExtract: 'Start Cloning', stopExtract: 'Stop',
+    pcapCloneTitle: 'Option B: Offline PCAP Import (.pcap / .pcapng)',
+    pcapCloneDesc: 'Drop a Wireshark or router tcpdump capture here to extract PPPoE PAP / IPoE Option 60 & Option 121/249 routes offline.',
+    dropHint: 'Click or drag a .pcap / .pcapng file here',
+    cloneSuccess: 'Cloned STB Profile', applyClone: 'Apply to Config & Start',
+    cfgTitle: 'Gateway Configuration (Atomic YAML Reload)', reloadBtn: 'Reload', saveBtn: 'Save & Apply',
+    liveLogs: 'Live Logs (SSE)', clearBtn: 'Clear',
+    doctorTitle: 'Diagnostics & Redacted Report', runDoctorBtn: 'Run Doctor', copyDoctorBtn: 'Copy Redacted Report',
+    doctorHint: 'Click Run Doctor to inspect NICs, privileges, virtual interfaces, and config.',
+    authModalTitle: 'External Controller API',
+    authModalDesc: 'Fully decoupled frontend: connect to any iptv-bridge endpoint with optional Bearer api.secret.'
+  }
+};
+
+let lang = localStorage.getItem('iptv_lang') || (navigator.language.startsWith('zh') ? 'zh' : 'en');
+let theme = localStorage.getItem('iptv_theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+let apiBase = localStorage.getItem('iptv_api_base') || '';
+let apiSecret = localStorage.getItem('iptv_api_secret') || '';
+let currentConfig = null;
+let lastExtract = null;
+let lastDoctor = null;
+let rxHistory = new Array(40).fill(0);
+let sse = null;
+
+document.documentElement.dataset.theme = theme;
+document.getElementById('themeBtn').textContent = theme === 'light' ? '☾' : '☀';
+
+function applyI18n() {
+  document.getElementById('langBtn').textContent = lang === 'zh' ? 'EN' : '中文';
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (I18N[lang][k]) el.textContent = I18N[lang][k];
+  });
+}
+function toggleLang() { lang = lang === 'zh' ? 'en' : 'zh'; localStorage.setItem('iptv_lang', lang); applyI18n(); }
+function toggleTheme() {
+  theme = theme === 'light' ? 'dark' : 'light';
+  localStorage.setItem('iptv_theme', theme);
+  document.documentElement.dataset.theme = theme;
+  document.getElementById('themeBtn').textContent = theme === 'light' ? '☾' : '☀';
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._tid); t._tid = setTimeout(() => t.style.display = 'none', 3200);
+}
+
+async function apiFetch(path, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {});
+  if (apiSecret) headers['Authorization'] = 'Bearer ' + apiSecret;
+  const res = await fetch(apiBase + path, Object.assign({}, opts, { headers }));
+  if (res.status === 401) { openAuthModal(); throw new Error('Unauthorized (api.secret required)'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+
+function fmtBps(bps) {
+  if (!bps) return '0 bps';
+  if (bps >= 1e6) return (bps / 1e6).toFixed(2) + ' Mbps';
+  if (bps >= 1e3) return (bps / 1e3).toFixed(1) + ' Kbps';
+  return bps + ' bps';
+}
+function fmtBytes(b) {
+  if (!b) return '0 B';
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let i = 0; while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return b.toFixed(i ? 2 : 0) + ' ' + u[i];
+}
+
+function switchTab(id) {
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + id));
+  if (id === 'config') loadConfig();
+  if (id === 'clone') loadInterfaces();
+}
+
+function updateStatusUI(st) {
+  document.getElementById('wizardBanner').style.display = st.configured ? 'none' : 'flex';
+  const pill = document.getElementById('statusPill');
+  const dstate = (st.dialer && st.dialer.state) || 'stopped';
+  pill.className = 'pill ' + (dstate === 'up' ? 'up' : (dstate === 'unconfigured' || dstate === 'dialing' ? 'warn' : 'down'));
+  document.getElementById('statusText').textContent = dstate.toUpperCase() + ' · ' + (st.platform || '');
+
+  document.getElementById('ovState').textContent = dstate.toUpperCase();
+  document.getElementById('ovMode').textContent = `mode: ${(st.dialer && st.dialer.mode) || '--'} · vlan: ${st.vlan_id || 0}`;
+  document.getElementById('ovIP').textContent = (st.dialer && st.dialer.ip) || '--';
+  document.getElementById('ovIfaces').textContent = `${st.physical_if || '-'} → ${st.virtual_if || '-'}`;
+  document.getElementById('ovRx').textContent = fmtBps(st.rx_bps || 0);
+  document.getElementById('ovRxTotal').textContent = fmtBytes(st.rx_bytes || 0);
+  document.getElementById('ovTx').textContent = fmtBps(st.tx_bps || 0);
+  document.getElementById('ovTxTotal').textContent = fmtBytes(st.tx_bytes || 0);
+
+  const chans = st.active_channels || [];
+  document.getElementById('chanCount').textContent = chans.length;
+  const cEl = document.getElementById('channelList');
+  cEl.innerHTML = chans.length
+    ? chans.map(c => `<span class="chip live">${c}</span>`).join('')
+    : `<span class="stat-sub">${I18N[lang].noChannels}</span>`;
+
+  const routes = st.applied_routes || [];
+  document.getElementById('routeList').innerHTML = routes.length
+    ? routes.map(r => `<span class="chip">${r}</span>`).join('')
+    : '<span class="stat-sub">No active routes yet</span>';
+  document.getElementById('rtpCmd').textContent = `rtp2httpd --upstream-interface ${st.virtual_if || 'iptv0'}`;
+
+  document.getElementById('btnStartExt').disabled = !!st.extract_running;
+  document.getElementById('btnStopExt').disabled = !st.extract_running;
+  if (st.extract_result) showExtractResult(st.extract_result);
+
+  rxHistory.push((st.rx_bps || 0) / 1e6);
+  if (rxHistory.length > 40) rxHistory.shift();
+  drawSpark();
+}
+
+function drawSpark() {
+  const cv = document.getElementById('spark');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height;
+  ctx.clearRect(0, 0, w, h);
+  const max = Math.max(10, ...rxHistory);
+  ctx.strokeStyle = '#3b82f6';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  rxHistory.forEach((v, i) => {
+    const x = (i / (rxHistory.length - 1)) * w;
+    const y = h - 6 - (v / max) * (h - 14);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+  ctx.fillStyle = 'rgba(59,130,246,0.12)';
+  ctx.fill();
+}
+
+function appendLog(entry) {
+  const box = document.getElementById('logBox');
+  const div = document.createElement('div');
+  div.className = 'log-line';
+  const t = new Date(entry.time).toTimeString().slice(0, 8);
+  const lvl = (entry.level || 'info').toLowerCase();
+  div.innerHTML = `<span class="log-time">[${t}]</span> <span class="log-${lvl}">[${lvl.toUpperCase()}]</span> `;
+  div.appendChild(document.createTextNode(entry.message));
+  box.appendChild(div);
+  if (box.children.length > 300) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+
+function connectSSE() {
+  if (sse) sse.close();
+  const q = apiSecret ? ('?token=' + encodeURIComponent(apiSecret)) : '';
+  sse = new EventSource(apiBase + '/api/v1/events' + q);
+  sse.addEventListener('status', e => updateStatusUI(JSON.parse(e.data)));
+  sse.addEventListener('log', e => appendLog(JSON.parse(e.data)));
+  sse.addEventListener('extract', e => {
+    const d = JSON.parse(e.data);
+    document.getElementById('btnStartExt').disabled = !!d.running;
+    document.getElementById('btnStopExt').disabled = !d.running;
+    if (d.result) { showExtractResult(d.result); toast('STB profile cloned successfully!'); }
+  });
+}
+
+async function loadInterfaces() {
+  try {
+    const d = await apiFetch('/api/v1/interfaces');
+    const sel = document.getElementById('extIface');
+    const cur = sel.value;
+    sel.innerHTML = (d.interfaces || []).map(i => `<option value="${i.name}">${i.name} (${i.mac})${i.up ? ' [UP]' : ''}</option>`).join('');
+    if (cur) sel.value = cur;
+  } catch (e) { toast(e.message); }
+}
+
+async function startExtract() {
+  try {
+    await apiFetch('/api/v1/extract/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        interface: document.getElementById('extIface').value,
+        timeout_seconds: parseInt(document.getElementById('extTimeout').value, 10) || 90
+      })
+    });
+    toast('已启动机顶盒监听，请重启机顶盒！');
+  } catch (e) { toast(e.message); }
+}
+
+async function stopExtract() {
+  try { await apiFetch('/api/v1/extract/stop', { method: 'POST' }); toast('已停止监听'); }
+  catch (e) { toast(e.message); }
+}
+
+async function uploadPCAP(file) {
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const d = await apiFetch('/api/v1/extract/pcap', { method: 'POST', body: fd });
+    showExtractResult(d.result);
+    toast('离线 PCAP 解析成功！');
+  } catch (e) { toast(e.message); }
+}
+
+function showExtractResult(res) {
+  lastExtract = res;
+  document.getElementById('extractResultCard').style.display = 'block';
+  document.getElementById('extractResultPre').textContent = JSON.stringify(res, null, 2);
+}
+
+async function applyExtractResult() {
+  if (!lastExtract) return;
+  if (!currentConfig) await loadConfig();
+  const c = JSON.parse(JSON.stringify(currentConfig));
+  const pickedIface = document.getElementById('extIface').value;
+  if (pickedIface) c.interface.physical = pickedIface;
+  c.interface.stb_mac = lastExtract.stb_mac;
+  c.interface.host_mac = lastExtract.host_mac || 'auto';
+  c.interface.vlan_id = lastExtract.vlan_id || 0;
+  c.auth.mode = lastExtract.mode;
+  if (lastExtract.mode === 'pppoe') {
+    c.auth.pppoe.username = lastExtract.username || '';
+    c.auth.pppoe.password = lastExtract.password || '';
+  } else if (lastExtract.mode === 'ipoe') {
+    c.auth.ipoe.option60_encoder = 'raw';
+    c.auth.ipoe.option60_value = lastExtract.option60_raw || '';
+    c.auth.ipoe.hostname = lastExtract.hostname || '';
+    c.auth.ipoe.client_id = lastExtract.client_id || '';
+    c.auth.ipoe.param_req_list = lastExtract.param_req_list || '';
+    if (lastExtract.extra_options) c.auth.ipoe.extra_options = lastExtract.extra_options;
+  }
+  if (lastExtract.dhcp_routes && lastExtract.dhcp_routes.length) {
+    c.routing.unicast_routes = lastExtract.dhcp_routes;
+  }
+  try {
+    await apiFetch('/api/v1/config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(c)
+    });
+    toast('已写入配置并启动专网网关！');
+    switchTab('overview');
+  } catch (e) { toast(e.message); }
+}
+
+function toggleAuthFields() {
+  const m = document.getElementById('cfgMode').value;
+  document.getElementById('auth-pppoe').style.display = m === 'pppoe' ? 'grid' : 'none';
+  document.getElementById('auth-ipoe').style.display = m === 'ipoe' ? 'block' : 'none';
+  document.getElementById('auth-static').style.display = m === 'static' ? 'grid' : 'none';
+}
+
+async function loadConfig() {
+  try {
+    const c = await apiFetch('/api/v1/config');
+    currentConfig = c;
+    document.getElementById('cfgPhys').value = c.interface.physical || '';
+    document.getElementById('cfgVirt').value = c.interface.virtual || '';
+    document.getElementById('cfgStbMac').value = c.interface.stb_mac || '';
+    document.getElementById('cfgHostMac').value = c.interface.host_mac || 'auto';
+    document.getElementById('cfgVlan').value = c.interface.vlan_id || 0;
+    document.getElementById('cfgMode').value = c.auth.mode || 'pppoe';
+    document.getElementById('cfgMtu').value = c.routing.mtu || 1400;
+    document.getElementById('cfgTable').value = c.routing.table_id || 100;
+    document.getElementById('cfgUser').value = (c.auth.pppoe && c.auth.pppoe.username) || '';
+    document.getElementById('cfgPass').value = (c.auth.pppoe && c.auth.pppoe.password) || '';
+    document.getElementById('cfgSvc').value = (c.auth.pppoe && c.auth.pppoe.service_name) || '';
+    document.getElementById('cfgOpt60Enc').value = (c.auth.ipoe && c.auth.ipoe.option60_encoder) || 'raw';
+    document.getElementById('cfgOpt60Val').value = (c.auth.ipoe && c.auth.ipoe.option60_value) || '';
+    document.getElementById('cfgOpt60Exec').value = (c.auth.ipoe && c.auth.ipoe.option60_exec) || '';
+    document.getElementById('cfgHostname').value = (c.auth.ipoe && c.auth.ipoe.hostname) || '';
+    document.getElementById('cfgClientID').value = (c.auth.ipoe && c.auth.ipoe.client_id) || '';
+    document.getElementById('cfgParamReq').value = (c.auth.ipoe && c.auth.ipoe.param_req_list) || '';
+    document.getElementById('cfgStaticCidr').value = (c.auth.static && c.auth.static.cidr) || '';
+    document.getElementById('cfgStaticGw').value = (c.auth.static && c.auth.static.gateway) || '';
+    document.getElementById('cfgMcastRoutes').value = (c.routing.multicast_routes || []).join(', ');
+    document.getElementById('cfgUcastRoutes').value = (c.routing.unicast_routes || []).join(', ');
+    document.getElementById('cfgOnUp').value = ((c.hooks && c.hooks.on_up) || []).join('\n');
+    document.getElementById('cfgOnDown').value = ((c.hooks && c.hooks.on_down) || []).join('\n');
+    document.getElementById('cfgListen').value = (c.api && c.api.listen) || '127.0.0.1:5141';
+    document.getElementById('cfgSecret').value = (c.api && c.api.secret) || '';
+    document.getElementById('cfgExtDir').value = (c.ui && c.ui.external_dir) || '';
+    toggleAuthFields();
+  } catch (e) { toast(e.message); }
+}
+
+function splitList(val, sep) {
+  return val.split(sep).map(s => s.trim()).filter(Boolean);
+}
+
+async function saveConfig() {
+  if (!currentConfig) await loadConfig();
+  const c = JSON.parse(JSON.stringify(currentConfig));
+  c.interface.physical = document.getElementById('cfgPhys').value.trim();
+  c.interface.virtual = document.getElementById('cfgVirt').value.trim();
+  c.interface.stb_mac = document.getElementById('cfgStbMac').value.trim();
+  c.interface.host_mac = document.getElementById('cfgHostMac').value.trim() || 'auto';
+  c.interface.vlan_id = parseInt(document.getElementById('cfgVlan').value, 10) || 0;
+  c.auth.mode = document.getElementById('cfgMode').value;
+  c.routing.mtu = parseInt(document.getElementById('cfgMtu').value, 10) || 1400;
+  c.routing.table_id = parseInt(document.getElementById('cfgTable').value, 10) || 100;
+  c.auth.pppoe.username = document.getElementById('cfgUser').value.trim();
+  c.auth.pppoe.password = document.getElementById('cfgPass').value;
+  c.auth.pppoe.service_name = document.getElementById('cfgSvc').value.trim();
+  c.auth.ipoe.option60_encoder = document.getElementById('cfgOpt60Enc').value;
+  c.auth.ipoe.option60_value = document.getElementById('cfgOpt60Val').value.trim();
+  c.auth.ipoe.option60_exec = document.getElementById('cfgOpt60Exec').value.trim();
+  c.auth.ipoe.hostname = document.getElementById('cfgHostname').value.trim();
+  c.auth.ipoe.client_id = document.getElementById('cfgClientID').value.trim();
+  c.auth.ipoe.param_req_list = document.getElementById('cfgParamReq').value.trim();
+  c.auth.static.cidr = document.getElementById('cfgStaticCidr').value.trim();
+  c.auth.static.gateway = document.getElementById('cfgStaticGw').value.trim();
+  c.routing.multicast_routes = splitList(document.getElementById('cfgMcastRoutes').value, ',');
+  c.routing.unicast_routes = splitList(document.getElementById('cfgUcastRoutes').value, ',');
+  c.hooks.on_up = splitList(document.getElementById('cfgOnUp').value, '\n');
+  c.hooks.on_down = splitList(document.getElementById('cfgOnDown').value, '\n');
+  c.api.listen = document.getElementById('cfgListen').value.trim();
+  c.api.secret = document.getElementById('cfgSecret').value;
+  c.ui.external_dir = document.getElementById('cfgExtDir').value.trim();
+
+  try {
+    await apiFetch('/api/v1/config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(c)
+    });
+    toast('配置已保存并热重载成功！');
+    loadConfig();
+  } catch (e) { toast('保存失败: ' + e.message); }
+}
+
+async function reconnect() {
+  try { await apiFetch('/api/v1/reconnect', { method: 'POST' }); toast('已触发重新拨号'); }
+  catch (e) { toast(e.message); }
+}
+
+async function runDoctor(redact) {
+  try {
+    const d = await apiFetch('/api/v1/doctor?redact=' + (redact ? '1' : '0'));
+    lastDoctor = d;
+    document.getElementById('doctorList').innerHTML = (d.items || []).map(it =>
+      `<div class="doc-item"><span class="badge ${it.status}">${it.status}</span><div><strong>${it.name}</strong><div class="stat-sub">${it.message}</div></div></div>`
+    ).join('');
+  } catch (e) { toast(e.message); }
+}
+
+function copyDoctor() {
+  if (!lastDoctor) { runDoctor(true).then(copyDoctor); return; }
+  const txt = '```json\n' + JSON.stringify(lastDoctor, null, 2) + '\n```';
+  navigator.clipboard.writeText(txt).then(() => toast('已复制脱敏体检报告（可直接粘贴至 GitHub Issue）'));
+}
+
+function openAuthModal() {
+  document.getElementById('apiBaseInput').value = apiBase;
+  document.getElementById('apiSecretInput').value = apiSecret;
+  document.getElementById('authModal').classList.add('open');
+}
+function closeAuthModal() { document.getElementById('authModal').classList.remove('open'); }
+function saveAuth() {
+  apiBase = document.getElementById('apiBaseInput').value.trim().replace(/\/$/, '');
+  apiSecret = document.getElementById('apiSecretInput').value.trim();
+  localStorage.setItem('iptv_api_base', apiBase);
+  localStorage.setItem('iptv_api_secret', apiSecret);
+  closeAuthModal();
+  boot();
+}
+
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) uploadPCAP(e.dataTransfer.files[0]);
+});
+
+async function boot() {
+  applyI18n();
+  try {
+    const v = await apiFetch('/api/v1/version');
+    document.getElementById('versionTag').textContent = `${v.version} (${v.os}/${v.arch}) · Decoupled API v1`;
+    const logs = await apiFetch('/api/v1/logs');
+    document.getElementById('logBox').innerHTML = '';
+    (logs.logs || []).forEach(appendLog);
+    const st = await apiFetch('/api/v1/status');
+    updateStatusUI(st);
+    connectSSE();
+  } catch (e) { toast(e.message); }
+}
+boot();
+</script>
+</body>
+</html>

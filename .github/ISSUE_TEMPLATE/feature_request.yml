@@ -1,0 +1,17 @@
+name: Feature Request / 功能建议
+description: 提议新功能、新 Option 60 编码器、新平台适配或 Web UI 改进
+title: "[Feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想要解决什么痛点？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的方案或接口设计
+    validations:
+      required: true
