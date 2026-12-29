@@ -1,8 +1,8 @@
 # Binaries & build outputs
 /dist/
 /bin/
-iptv-bridge
-iptv-bridge.exe
+/iptv-bridge
+/iptv-bridge.exe
 *.test
 *.out
 coverage.txt
